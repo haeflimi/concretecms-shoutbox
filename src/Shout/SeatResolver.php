@@ -65,8 +65,10 @@ class SeatResolver
                 try {
                     $now = date('Y-m-d H:i:s');
                     $id = $this->db->fetchOne(
-                        'SELECT id FROM cemEvents WHERE status = ? AND startsAt <= ? AND COALESCE(endsAt, startsAt) >= ? ORDER BY startsAt DESC LIMIT 1',
-                        ['published', $now, $now]
+                        // no seats while the seat agent's plan is still hidden (Event::isSeatPlanVisible())
+                        'SELECT id FROM cemEvents WHERE status = ? AND startsAt <= ? AND COALESCE(endsAt, startsAt) >= ?'
+                        . ' AND NOT (seatChoice = ? AND (seatRevealAt IS NULL OR seatRevealAt > ?)) ORDER BY startsAt DESC LIMIT 1',
+                        ['published', $now, $now, 'agent', $now]
                     );
                     $this->eventID = $id ? (int) $id : null;
                 } catch (\Throwable $e) {
