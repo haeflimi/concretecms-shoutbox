@@ -12,13 +12,26 @@ defined('C5_EXECUTE') or die('Access Denied.');
  * @var array{enabled: bool, hubUrl: string, auth: string, topic: string} $realtime
  * @var array<int, array{name: string, path: string, url: string}> $pages
  * @var string $attributeHandle
+ * @var string $hideAttributeHandle
+ * @var array<string, string> $audiences event participants as audience, key => label
  * @var Concrete\Core\Application\Service\FileManager $fileManager
  */
 
-$groupSelect = static function (string $name, array $selected, int $rows = 6) use ($groups): void { ?>
-    <select class="form-select" name="<?= $name ?>[]" id="<?= $name ?>" multiple size="<?= min(10, max($rows, count($groups))) ?>">
+$groupSelect = static function (string $name, array $selected, array $audiences = [], array $selectedAudiences = []) use ($groups): void { ?>
+    <select class="form-select" name="<?= $name ?>[]" id="<?= $name ?>" multiple size="10">
+        <?php if ($audiences !== []) { ?>
+            <optgroup label="<?= h(t('Event participants')) ?>">
+                <?php foreach ($audiences as $key => $label) { ?>
+                    <option value="<?= h($key) ?>"<?= in_array($key, $selectedAudiences, true) ? ' selected' : '' ?>><?= h($label) ?></option>
+                <?php } ?>
+            </optgroup>
+            <optgroup label="<?= h(t('User groups')) ?>">
+        <?php } ?>
         <?php foreach ($groups as $gID => $label) { ?>
             <option value="<?= $gID ?>"<?= in_array($gID, $selected, true) ? ' selected' : '' ?>><?= h($label) ?></option>
+        <?php } ?>
+        <?php if ($audiences !== []) { ?>
+            </optgroup>
         <?php } ?>
     </select>
 <?php };
@@ -36,12 +49,12 @@ $channels = $settings->getChannels();
         <div class="row">
             <div class="col-md-4 mb-3">
                 <label class="form-label" for="read_groups"><?= t('Who may read') ?></label>
-                <?php $groupSelect('read_groups', $settings->getReadGroupIDs()) ?>
+                <?php $groupSelect('read_groups', $settings->getReadGroupIDs(), $audiences, $settings->getReadAudiences()) ?>
                 <div class="form-text"><?= t('Hold Ctrl (Cmd on a Mac) to pick several. Administrators always read.') ?></div>
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label" for="shout_groups"><?= t('Who may shout') ?></label>
-                <?php $groupSelect('shout_groups', $settings->getShoutGroupIDs()) ?>
+                <?php $groupSelect('shout_groups', $settings->getShoutGroupIDs(), $audiences, $settings->getShoutAudiences()) ?>
                 <div class="form-text"><?= t('Guests never shout, whatever is ticked here.') ?></div>
             </div>
             <div class="col-md-4 mb-3">
@@ -50,7 +63,15 @@ $channels = $settings->getChannels();
                 <div class="form-text"><?= t('Pin announcements, hide shouts, ban members. Administrators always moderate. The first of these groups a moderator belongs to is the sender of their announcements ("Catering").') ?></div>
             </div>
         </div>
-        <div class="alert alert-info">
+        <?php if ($audiences !== []) { ?>
+            <div class="form-text mb-3"><?= t('Event participants: everybody with a place at the event, or only who is checked in at the moment. They count in addition to the user groups; the list offers the events with a signup that are coming up or running.') ?></div>
+        <?php } ?>
+        <div class="form-check mb-1">
+            <input type="checkbox" class="form-check-input" name="panel_by_attribute" id="panel_by_attribute" value="1"<?= $settings->isPanelByAttribute() ? ' checked' : '' ?>>
+            <label class="form-check-label" for="panel_by_attribute"><?= t('Show the floating panel only on pages with the page attribute "Shoutbox"') ?></label>
+        </div>
+        <div class="form-text mb-3"><?= t('Not ticked: the panel shows on every page for everybody who may read. Tick the page attribute "Hide the shoutbox" (%s) on pages that should stay without it, a big screen or a kiosk for example.', '<code>' . h($hideAttributeHandle) . '</code>') ?></div>
+        <div class="alert alert-info"<?= $settings->isPanelByAttribute() ? '' : ' hidden' ?> id="shoutbox-attribute-pages">
             <?= t('The floating panel shows on pages with the page attribute "Shoutbox" (%s) ticked: set it in the page\'s attributes panel. The block "Shoutbox" can be placed on any page regardless.', '<code>' . h($attributeHandle) . '</code>') ?>
             <?php if ($pages !== []) { ?>
                 <div class="mt-2"><?= t('Pages with the panel right now:') ?>
@@ -213,6 +234,9 @@ $channels = $settings->getChannels();
 
 <script>
 (function () {
+    document.getElementById('panel_by_attribute').addEventListener('change', function () {
+        document.getElementById('shoutbox-attribute-pages').hidden = !this.checked;
+    });
     var table = document.getElementById('shoutbox-channels');
     var body = table.querySelector('tbody');
     var colors = <?= json_encode($colors) ?>, icons = <?= json_encode($icons) ?>, colorLabels = <?= json_encode($colorLabels) ?>;

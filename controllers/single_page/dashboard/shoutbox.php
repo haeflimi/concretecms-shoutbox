@@ -11,6 +11,7 @@ use Concrete\Core\Error\UserMessageException;
 use Shoutbox\Install\Installer;
 use Shoutbox\Realtime\Realtime;
 use Shoutbox\Shout\Bans;
+use Shoutbox\Shout\EventAudiences;
 use Shoutbox\Shout\Settings;
 use Shoutbox\Shout\ShoutService;
 
@@ -28,6 +29,7 @@ class Shoutbox extends DashboardPageController
         $this->set('settings', $settings);
         $this->set('fileManager', $this->app->make('helper/concrete/file_manager'));
         $this->set('groups', $this->groups());
+        $this->set('audiences', $this->app->make(EventAudiences::class)->options(array_merge($settings->getReadAudiences(), $settings->getShoutAudiences())));
         $this->set('colors', Settings::COLORS);
         $this->set('icons', array_keys(Settings::ICONS));
         $this->set('bans', $this->app->make(Bans::class)->listActive());
@@ -40,6 +42,7 @@ class Shoutbox extends DashboardPageController
         ]);
         $this->set('pages', $this->pagesWithShoutbox());
         $this->set('attributeHandle', Installer::ATTRIBUTE);
+        $this->set('hideAttributeHandle', Installer::ATTRIBUTE_HIDE);
     }
 
     public function save()
@@ -51,6 +54,7 @@ class Shoutbox extends DashboardPageController
             $post = $this->request->request;
             $this->app->make(Settings::class)->save([
                 'enabled' => $post->get('enabled'),
+                'panel_by_attribute' => $post->get('panel_by_attribute'),
                 'read_groups' => $post->all('read_groups'),
                 'shout_groups' => $post->all('shout_groups'),
                 'moderator_groups' => $post->all('moderator_groups'),

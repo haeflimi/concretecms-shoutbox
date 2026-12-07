@@ -619,3 +619,27 @@ msgstr "Gäste (alle)"
 #: controllers/single_page/dashboard/shoutbox.php:122
 msgid "Signed-in members"
 msgstr "Angemeldete Mitglieder"
+
+msgid "Event participants"
+msgstr "Event-Teilnehmer"
+
+msgid "User groups"
+msgstr "Benutzergruppen"
+
+msgid "Event participants: everybody with a place at the event, or only who is checked in at the moment. They count in addition to the user groups; the list offers the events with a signup that are coming up or running."
+msgstr "Event-Teilnehmer: alle mit einem Platz am Event oder nur, wer gerade eingecheckt ist. Sie zählen zusätzlich zu den Benutzergruppen; zur Auswahl stehen die Events mit Anmeldung, die bevorstehen oder laufen."
+
+msgid "Show the floating panel only on pages with the page attribute \"Shoutbox\""
+msgstr "Das schwebende Panel nur auf Seiten mit dem Seitenattribut «Shoutbox» anzeigen"
+
+msgid "Not ticked: the panel shows on every page for everybody who may read. Tick the page attribute \"Hide the shoutbox\" (%s) on pages that should stay without it, a big screen or a kiosk for example."
+msgstr "Nicht angekreuzt: Das Panel erscheint auf jeder Seite für alle, die lesen dürfen. Kreuze das Seitenattribut «Shoutbox ausblenden» (%s) auf Seiten an, die ohne bleiben sollen, zum Beispiel ein Grossbildschirm oder ein Kiosk."
+
+msgid "Hide the shoutbox"
+msgstr "Shoutbox ausblenden"
+
+msgid "%s: participants"
+msgstr "%s: Teilnehmer"
+
+msgid "%s: checked in right now"
+msgstr "%s: gerade eingecheckt"

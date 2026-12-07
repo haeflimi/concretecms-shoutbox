@@ -85,6 +85,35 @@ class Settings
         return $this->ids($this->value('shout_groups', (string) REGISTERED_GROUP_ID));
     }
 
+    /** @return string[] event participants who read too, see EventAudiences */
+    public function getReadAudiences(): array
+    {
+        return EventAudiences::clean(explode(',', (string) $this->value('read_audiences', '')));
+    }
+
+    /** @return string[] event participants who shout too, see EventAudiences */
+    public function getShoutAudiences(): array
+    {
+        return EventAudiences::clean(explode(',', (string) $this->value('shout_audiences', '')));
+    }
+
+    /**
+     * The floating panel only on the pages with the page attribute "Shoutbox" (true), or on every page except the
+     * ones with the attribute "Hide the shoutbox" (false).
+     */
+    public function isPanelByAttribute(): bool
+    {
+        return (bool) $this->value('panel_by_attribute', false);
+    }
+
+    /** an update from a version that knew only the attribute keeps the panel on the chosen pages */
+    public function keepPanelByAttribute(): void
+    {
+        if ($this->store->get('shoutbox.panel_by_attribute') === null) {
+            $this->store->save('shoutbox.panel_by_attribute', true);
+        }
+    }
+
     /** @return int[] administrators always moderate, these groups too */
     public function getModeratorGroupIDs(): array
     {
@@ -194,8 +223,13 @@ class Settings
     public function save(array $values): void
     {
         $this->store->save('shoutbox.enabled', !empty($values['enabled']));
+        $this->store->save('shoutbox.panel_by_attribute', !empty($values['panel_by_attribute']));
+        // the read and shout lists carry group ids and event audiences ("event:33:participants") side by side
+        foreach (['read' => 'read_groups', 'shout' => 'shout_groups'] as $who => $key) {
+            $this->store->save('shoutbox.' . $who . '_audiences', implode(',', EventAudiences::clean((array) ($values[$key] ?? []))));
+        }
         foreach (['read_groups', 'shout_groups', 'moderator_groups'] as $key) {
-            $this->store->save('shoutbox.' . $key, implode(',', array_filter(array_map('intval', (array) ($values[$key] ?? [])))));
+            $this->store->save('shoutbox.' . $key, implode(',', array_filter(array_map('intval', array_filter((array) ($values[$key] ?? []), 'is_numeric')))));
         }
         $channels = [];
         foreach ((array) ($values['channels'] ?? []) as $channel) {

@@ -8,27 +8,34 @@ use Concrete\Core\User\User;
 defined('C5_EXECUTE') or die('Access Denied.');
 
 /**
- * Who may read, shout and moderate: group rules from the settings; administrators always moderate.
+ * Who may read, shout and moderate: user groups and event participants (EventAudiences) from the settings;
+ * administrators always moderate.
  */
 class Access
 {
     /** @var Settings */
     protected $settings;
 
-    public function __construct(Settings $settings)
+    /** @var EventAudiences */
+    protected $audiences;
+
+    public function __construct(Settings $settings, EventAudiences $audiences)
     {
         $this->settings = $settings;
+        $this->audiences = $audiences;
     }
 
     public function mayRead(User $user): bool
     {
-        return $this->settings->isEnabled() && ($this->isAdmin($user) || $this->inGroups($user, $this->settings->getReadGroupIDs()));
+        return $this->settings->isEnabled() && ($this->isAdmin($user) || $this->inGroups($user, $this->settings->getReadGroupIDs())
+                || $this->audiences->isMember($user, $this->settings->getReadAudiences()));
     }
 
     public function mayShout(User $user): bool
     {
         return $this->settings->isEnabled() && $user->isRegistered()
-            && ($this->isAdmin($user) || $this->inGroups($user, $this->settings->getShoutGroupIDs()));
+            && ($this->isAdmin($user) || $this->inGroups($user, $this->settings->getShoutGroupIDs())
+                || $this->audiences->isMember($user, $this->settings->getShoutAudiences()));
     }
 
     public function canModerate(User $user): bool

@@ -10,11 +10,13 @@ use Doctrine\ORM\EntityManagerInterface;
 defined('C5_EXECUTE') or die('Access Denied.');
 
 /**
- * Idempotent install steps: the page attribute "has_shoutbox" that switches the floating panel on for a page.
+ * Idempotent install steps: the page attributes "has_shoutbox" (the floating panel on this page) and "no_shoutbox"
+ * (no panel on this page); which of the two counts is a setting.
  */
 class Installer
 {
     public const ATTRIBUTE = 'has_shoutbox';
+    public const ATTRIBUTE_HIDE = 'no_shoutbox';
     public const SET = 'shoutbox';
 
     /** @var CategoryService */
@@ -31,10 +33,11 @@ class Installer
 
     public function install(PackageEntity $pkg): void
     {
-        $this->ensurePageAttribute($pkg);
+        $this->ensurePageAttribute($pkg, self::ATTRIBUTE, t('Shoutbox'));
+        $this->ensurePageAttribute($pkg, self::ATTRIBUTE_HIDE, t('Hide the shoutbox'));
     }
 
-    protected function ensurePageAttribute(PackageEntity $pkg): void
+    protected function ensurePageAttribute(PackageEntity $pkg, string $handle, string $name): void
     {
         $controller = $this->categories->getByHandle('collection')->getController();
         $set = $this->em->getRepository(AttributeSet::class)->findOneBy([
@@ -44,11 +47,11 @@ class Installer
         if ($set === null) {
             $set = $controller->getSetManager()->addSet(self::SET, t('Shoutbox'), $pkg);
         }
-        $key = $controller->getAttributeKeyByHandle(self::ATTRIBUTE);
+        $key = $controller->getAttributeKeyByHandle($handle);
         if ($key === null) {
             $key = $controller->add('boolean', [
-                'akHandle' => self::ATTRIBUTE,
-                'akName' => t('Shoutbox'),
+                'akHandle' => $handle,
+                'akName' => $name,
                 'asID' => $set->getAttributeSetID(),
             ], null, $pkg);
             $key->setIsAttributeKeySearchable(true);

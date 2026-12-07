@@ -23,15 +23,15 @@ use Shoutbox\Shout\ShoutService;
 defined('C5_EXECUTE') or die('Access Denied.');
 
 /**
- * Shoutbox: one chat room for the signed-in members, pulled up from a button on the pages that have the "Shoutbox"
- * attribute, with channels, pinned announcements of the moderators, timed bans and a big-screen block. Real-time
+ * Shoutbox: one chat room for the signed-in members, pulled up from a button on every page (or only on the pages
+ * that have the "Shoutbox" attribute), with channels, pinned announcements of the moderators, timed bans and a big-screen block. Real-time
  * through the core's Mercure integration.
  */
 class Controller extends Package
 {
     protected $pkgHandle = 'shoutbox';
     protected $appVersionRequired = '9.5.0';
-    protected $pkgVersion = '0.1.5';
+    protected $pkgVersion = '0.2.0';
     protected $pkgAutoloaderRegistries = [
         'src' => 'Shoutbox',
     ];
@@ -85,7 +85,12 @@ class Controller extends Package
                 return;
             }
             $page = $view->getPageObject();
-            if (!$page || $page->isError() || $page->isAdminArea() || $page->isEditMode() || !$page->getAttribute(Installer::ATTRIBUTE)) {
+            if (!$page || $page->isError() || $page->isAdminArea() || $page->isEditMode()) {
+                return;
+            }
+            // on the pages chosen by attribute, or on every page but the ones that opt out
+            $byAttribute = $this->app->make(Settings::class)->isPanelByAttribute();
+            if ($byAttribute ? !$page->getAttribute(Installer::ATTRIBUTE) : $page->getAttribute(Installer::ATTRIBUTE_HIDE)) {
                 return;
             }
             $user = $this->app->make(User::class);
@@ -113,6 +118,8 @@ class Controller extends Package
 
     public function upgrade()
     {
+        // before 0.2.0 the panel showed only on the pages with the attribute: an update keeps it that way
+        $this->app->make(Settings::class)->keepPanelByAttribute();
         parent::upgrade();
         $this->installContent();
         $this->app->make(Installer::class)->install($this->getPackageEntity());

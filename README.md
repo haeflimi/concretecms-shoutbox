@@ -10,8 +10,11 @@ Requires Concrete CMS 9.5 and PHP 8.1.
 
 ## Using the shoutbox
 
-**The floating panel** appears on every page that has the page attribute **Shoutbox** (`has_shoutbox`) ticked —
-the pages of a running LAN, the home page during the event, whatever you like. A button in the bottom right corner
+**The floating panel** appears on every page for everybody who may read. Pages that should stay without it (a big
+screen, a kiosk) get the page attribute **Hide the shoutbox** (`no_shoutbox`). With the setting "Show the floating
+panel only on pages with the page attribute Shoutbox" it is the other way round: the panel appears only on the pages
+that have **Shoutbox** (`has_shoutbox`) ticked. An update from a version before 0.2.0 switches that setting on, so
+nothing changes until you untick it. A button in the bottom right corner
 opens the panel; it shows the unread count while closed, and pinned announcements pop up as a small toast
 (members can mute those). The panel is the compact feed described below.
 
@@ -36,7 +39,9 @@ and an event is running, each shout shows the member's seat.
 
 ## Settings (Dashboard › Shoutbox)
 
-* **Access** — the shoutbox on/off; which groups may read, which may shout, which moderate. Administrators always
+* **Access** — the shoutbox on/off; which groups may read, which may shout, which moderate. With the Community Event
+  Manager installed the read and shout lists also offer the participants of an event: everybody with a place, or
+  only who is checked in at the moment. Where the floating panel shows (see above). Administrators always
   read and moderate; guests never shout. The first moderator group a member belongs to becomes the sender of their
   announcements ("Catering", "Tournament desk").
 * **Channels** — name, handle, colour and icon of each channel. Handles never change once shouts exist; rename
