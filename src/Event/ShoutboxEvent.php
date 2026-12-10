@@ -50,6 +50,11 @@ class ShoutboxEvent extends AbstractEvent
         return new self('banned', ['uID' => $uID, 'ban' => $ban]);
     }
 
+    public function getType(): string
+    {
+        return (string) $this->data['type'];
+    }
+
     protected function isPrivate()
     {
         return true;

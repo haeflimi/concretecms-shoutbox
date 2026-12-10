@@ -31,7 +31,7 @@ class Controller extends Package
 {
     protected $pkgHandle = 'shoutbox';
     protected $appVersionRequired = '9.5.0';
-    protected $pkgVersion = '0.2.0';
+    protected $pkgVersion = '0.2.1';
     protected $pkgAutoloaderRegistries = [
         'src' => 'Shoutbox',
     ];

@@ -12,6 +12,7 @@ use Shoutbox\Event\ShoutboxEvent;
 use Shoutbox\Event\ShoutboxTopic;
 use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
+use Symfony\Component\Mercure\Update;
 
 defined('C5_EXECUTE') or die('Access Denied.');
 
@@ -86,6 +87,58 @@ class Realtime
         } catch (\Throwable $e) {
             $this->app->make(LoggerFactory::class)->createLogger('shoutbox')->notice(t('Publishing to the Mercure hub failed: %s', $e->getMessage()));
         }
+        // what a public screen shows changed (a shout, a pin, something hidden): tell the screens, without content
+        if (in_array($event->getType(), ['message', 'hidden', 'unpinned'], true)) {
+            $this->ping('shout');
+        }
+    }
+
+    /**
+     * The topic of the pings: "something changed" for pages that show shoutbox content (or anything else live) to
+     * people who may not subscribe to the shoutbox itself, like the public big screens. A ping carries no content:
+     * the page fetches what it is allowed to see the way it always does. A token for this topic opens nothing else.
+     */
+    public function pingTopic(): string
+    {
+        return $this->topic() . '/ping';
+    }
+
+    /**
+     * Tell the listening pages that something changed. $what names it ("shout", or whatever another package pings
+     * for), so a page can refresh only that part.
+     */
+    public function ping(string $what): void
+    {
+        if (!$this->isEnabled()) {
+            return;
+        }
+        try {
+            $jwt = $this->token('publisher', ['publish'], '+5 minutes', [['match' => $this->pingTopic()]]);
+            (new Hub($this->hubUrl(), new StaticTokenProvider($jwt)))->publish(new Update($this->pingTopic(), (string) json_encode(['type' => 'ping', 'what' => $what]), true));
+        } catch (\Throwable $e) {
+            $this->app->make(LoggerFactory::class)->createLogger('shoutbox')->notice(t('Publishing to the Mercure hub failed: %s', $e->getMessage()));
+        }
+    }
+
+    /**
+     * What a page needs to listen to the pings: the hub, the topic and a token for that topic alone. Always sent
+     * as "Authorization" header by the page (never the hub's cookie, which belongs to the member's shoutbox).
+     * Long-lived, because the pages that use it run for hours and it gives access to nothing.
+     *
+     * @return array{enabled: bool, hubUrl?: string, topic?: string, jwt?: string}
+     */
+    public function describePing(): array
+    {
+        if (!$this->isEnabled()) {
+            return ['enabled' => false];
+        }
+
+        return [
+            'enabled' => true,
+            'hubUrl' => $this->hubUrl(),
+            'topic' => $this->pingTopic(),
+            'jwt' => $this->token('subscriber', ['subscribe'], '+12 hours', [['match' => $this->pingTopic()]], 'shoutbox-ping'),
+        ];
     }
 
     /**
